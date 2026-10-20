@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mac-ssas-prototype"
+version = "0.1.21"
+description = "Local SSAS TCP connector and Excel task pane for macOS"
+readme = "README.md"
+license = {file = "LICENSE"}
+authors = [{name = "ieya100"}]
+requires-python = ">=3.10"
+dependencies = ["ntlm-auth==1.5.0", "pycryptodome==3.24.1"]
+
+[project.urls]
+Repository = "https://github.com/ieya100/mac-ssas"
+Issues = "https://github.com/ieya100/mac-ssas/issues"
+
+[project.scripts]
+mac-ssas = "mac_ssas.server:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+mac_ssas = ["web/*"]

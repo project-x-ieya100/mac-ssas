@@ -1,0 +1,23 @@
+name: Предложение
+description: Предложить улучшение
+title: "[Идея] "
+body:
+  - type: markdown
+    attributes:
+      value: "Автор рассматривает предложения по мере возможности. Сроки и реализация не гарантируются."
+  - type: textarea
+    id: problem
+    attributes:
+      label: Какую задачу нужно решить?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Предлагаемое поведение
+    validations:
+      required: true
+  - type: textarea
+    id: workaround
+    attributes:
+      label: Как решаете задачу сейчас?

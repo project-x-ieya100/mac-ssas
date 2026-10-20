@@ -1,0 +1,88 @@
+<!doctype html>
+<html id="appearance-root" lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="olap-token" content="__API_TOKEN__"><title>Mac SSAS</title>
+<meta name="olap-appearance" content="__DEFAULT_APPEARANCE__">
+<meta name="olap-installation" content="__DESKTOP_INSTANCE__">
+<script>
+// A new desktop profile must not inherit connection details from an old installation.
+window.macSSASStorageReady = true;
+try {
+  const installation = document.querySelector('meta[name="olap-installation"]').content;
+  if (installation && localStorage.getItem("macSSAS.installation.v1") !== installation) {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const key = localStorage.key(i);
+      if (key?.startsWith("macSSAS.")) localStorage.removeItem(key);
+    }
+    // Record completion only after every old preference has been removed.
+    localStorage.setItem("macSSAS.installation.v1", installation);
+  }
+} catch { window.macSSASStorageReady = false; }
+</script>
+<script>{ let initialAppearance = document.querySelector('meta[name="olap-appearance"]').content; try { const savedAppearance = window.macSSASStorageReady && localStorage.getItem("macSSAS.appearance.v1"); if (["system", "light", "dark"].includes(savedAppearance)) initialAppearance = savedAppearance; } catch {} if (["light", "dark"].includes(initialAppearance)) document.documentElement.className = "appearance-" + initialAppearance; }</script>
+<link rel="stylesheet" href="/style.css">
+<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+<script defer src="/pivot.js"></script>
+<script defer src="/connection.js"></script>
+<script defer src="/app.js"></script></head><body id="pane-shell" class="theme-pending">
+<main id="pane-content"><div class="pane-inner">
+<header><span class="app-mark" aria-hidden="true">✳</span><div class="app-heading"><h1>Mac SSAS</h1><p>Куб → отчёт в Excel</p></div><div class="header-tools"><span id="mode">Нет подключения</span>
+<button type="button" id="appearance-toggle" class="secondary" aria-label="Сменить тему оформления" aria-describedby="appearance-label"><span id="appearance-icon" aria-hidden="true">◐</span><span id="appearance-label" aria-live="polite">Авто</span></button></div></header>
+<div id="status" role="status">Загрузка…</div>
+<details id="connection" open><summary>Подключение к SSAS</summary>
+<div class="connection-info"><div id="connection-cube"></div><p id="connection-detail">Ожидаем ответ локального сервера.</p>
+<div class="connection-actions"><button type="button" id="connection-check" class="secondary">Проверить связь</button><button type="button" id="connection-open" class="secondary">Ввести пароль</button><button type="button" id="connection-disconnect" class="secondary" disabled>Отключиться</button></div></div>
+<form id="connect-form">
+<div class="preset-picker"><label>Пресет подключения<select id="connection-preset"><option value="">Новое подключение</option></select></label>
+<div class="preset-actions"><button type="button" id="preset-new" class="secondary">Новое</button><button type="button" id="preset-edit" class="secondary" disabled>Редактировать</button><button type="button" id="preset-delete" class="secondary" disabled>Удалить пресет</button></div>
+<label>Название пресета — необязательно<input id="preset-name" placeholder="Автоматически: куб и сервер" maxlength="80" autocomplete="off"></label></div>
+<div class="pair"><label>Сервер<input name="server" required autocomplete="off"></label><label>Порт<input name="port" type="number" value="2383" min="1" max="65535" required></label></div>
+<label>Домен<input name="domain" required autocomplete="off"></label><label>Имя пользователя<input name="username" required autocomplete="username"></label>
+<label>Каталог<input name="catalog" required></label><label>Куб<input name="cube" required></label>
+<div class="preset-actions"><button type="button" id="preset-save" class="secondary">Сохранить пресет</button><button type="button" id="preset-cancel" class="secondary" hidden>Отмена</button></div>
+<p id="preset-status" class="hint" role="status">Пресет сохранится после успешного подключения. Пароль не сохраняется.</p>
+<label>Пароль<input name="password" type="password" required autocomplete="off"></label>
+<button type="submit">Подключиться</button></form></details>
+<section id="pivot-context" hidden><div class="section-top"><h2>Текущая сводная</h2><button id="pivot-read" class="secondary">Загрузить макет</button></div>
+<p id="pivot-current">Выбери сводную на листе Excel</p><p id="pivot-note" class="hint" role="status">Макет хранится в книге вместе со сводной.</p>
+<button id="pivot-apply" disabled>Применить макет</button><button id="pivot-reload" class="secondary" disabled>Обновить данные из куба</button><button id="pivot-options" class="secondary" disabled>Настройки сводной</button></section>
+<div class="report-workspace">
+<section id="fields-panel" class="fields resizable-panel" hidden title="Потяни нижний правый угол, чтобы изменить высоту"><div class="section-top"><h2>Поля куба</h2><span id="cube"></span></div><input id="search" placeholder="Найти поле…" aria-label="Поиск поля"><div id="field-list"></div></section>
+<section id="report-layout" class="resizable-panel" hidden title="Потяни нижний правый угол, чтобы изменить высоту"><h2>Макет отчёта</h2><div class="zones">
+<div class="zone" data-role="rows"><h3>Строки</h3><div class="chips"></div><p>Иерархии в порядке группировки</p></div>
+<div class="zone" data-role="columns"><h3>Столбцы</h3><div class="chips"></div><p>Иерархии для столбцов</p></div>
+<div class="zone" data-role="measures"><h3>Значения</h3><div class="chips"></div><p>Меры можно оставить пустыми</p></div>
+<div class="zone filter-zone" data-role="filters"><h3>Фильтры</h3><p>Выбери значения на карточке.</p><div id="filter-list"></div></div>
+</div><p class="hint">Перетащи поле или выбери область в списке.</p></section>
+</div>
+<dialog id="member-dialog" aria-labelledby="member-title"><div class="section-top"><h2 id="member-title"></h2><button id="member-cancel" class="secondary">Закрыть</button></div>
+<label id="member-level-label">Уровень<select id="member-level"></select></label>
+<input id="member-search" placeholder="Найти значение…" aria-label="Поиск значений" maxlength="200" autocomplete="off">
+<div class="member-tools"><button id="member-all" class="secondary">Все значения</button><button id="member-reset" class="secondary">Сбросить выбор</button></div>
+<p class="hint">Отметь нужные значения. Кнопка «Все значения» снимает ограничение по этому полю.</p>
+<p id="member-status" class="hint" role="status"></p><div id="member-list"></div><button id="member-more" class="secondary" hidden>Загрузить ещё</button>
+<div class="member-footer"><span id="member-selected"></span><button id="member-apply">Применить</button></div></dialog>
+<dialog id="field-options-dialog" aria-labelledby="field-options-title">
+<div class="section-top"><h2 id="field-options-title">Настройки поля</h2><button id="field-options-cancel" class="secondary">Закрыть</button></div>
+<div id="field-option-actions" class="option-choices"></div>
+<label>Подпись в сводной<input id="field-option-name" maxlength="80" autocomplete="off"></label>
+<div id="field-option-measure"><h3>Способ расчёта</h3><div id="field-option-aggregation" class="option-choices"></div>
+<p class="hint">Excel считает загруженные строки DATA. Среднее и количество могут отличаться от соответствующих показателей куба.</p>
+<label>Числовой формат<input id="field-option-format" maxlength="200" autocomplete="off"></label>
+<div class="option-choices"><button id="format-general" class="secondary">Как было</button><button id="format-number" class="secondary">Целое</button><button id="format-decimal" class="secondary">Два знака</button><button id="format-percent" class="secondary">Проценты</button></div></div>
+<p id="field-options-status" class="hint" role="status"></p><button id="field-options-save">Сохранить в макете</button></dialog>
+<dialog id="pivot-options-dialog" aria-labelledby="pivot-options-title">
+<div class="section-top"><h2 id="pivot-options-title">Настройки сводной</h2><button id="pivot-options-cancel" class="secondary">Закрыть</button></div>
+<h3>Макет на листе</h3><div id="pivot-layout-choices" class="option-choices"></div>
+<h3>Промежуточные итоги</h3><div id="pivot-subtotal-choices" class="option-choices"></div>
+<label class="check-label"><input id="pivot-row-totals" type="checkbox">Общий итог для каждой строки</label>
+<label class="check-label"><input id="pivot-column-totals" type="checkbox">Общий итог для каждого столбца</label>
+<p id="pivot-options-status" class="hint" role="status"></p><button id="pivot-options-save">Сохранить настройки</button></dialog>
+<div id="report-actions" class="actions" hidden><button id="query">Показать результат</button><button id="insert">Создать лист</button><button id="refresh" class="secondary">Обновить табличный отчёт</button><button id="pivot" class="secondary">Создать новую сводную</button></div>
+<p id="report-hint" class="hint" hidden>Предпросмотр показывает первые 100 строк. Лист и сводная используют все полученные строки и столбцы выбранного среза. Итоги сводной вычисляет Excel.</p>
+<section id="preview" hidden><div class="section-top"><h2>Предпросмотр</h2><span id="count"></span></div><div class="scroll"><table id="result"></table></div></section>
+<details id="mdx-details" hidden><summary>Запрос MDX</summary><pre id="mdx"></pre></details>
+</div></main>
+<footer id="connection-health" class="connection-health pending" role="status" aria-live="polite" aria-atomic="true">
+<div class="connection-heading"><span id="connection-symbol" aria-hidden="true">…</span><strong id="connection-title">Проверяем связь…</strong></div>
+</footer>
+</body></html>
